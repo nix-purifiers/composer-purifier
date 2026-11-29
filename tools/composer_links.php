@@ -48,4 +48,4 @@ $normalized = [];
 foreach ($request['packages'] as $name => $package) {
     $normalized[$name] = $parser->normalize($package['version']);
 }
-echo json_encode(['links' => $result, 'versions' => $normalized], JSON_THROW_ON_ERROR);
+echo json_encode(['links' => (object) $result, 'versions' => $normalized], JSON_THROW_ON_ERROR);

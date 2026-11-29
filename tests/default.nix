@@ -320,6 +320,29 @@ let
   '';
 in
 ({
+  composition-no-package-links =
+    runCommand "composer-no-package-links"
+      {
+        nativeBuildInputs = [
+          pkgs.php
+          pkgs.jq
+        ];
+      }
+      ''
+        php ${../tools/composer_links.php} ${pkgs.php.packages.composer}/share/php/composer/vendor/autoload.php           <<'JSON' > "$out"
+        {
+          "root": "example/platform-only",
+          "installed": ["example/platform-only"],
+          "packages": {
+            "example/platform-only": {
+              "version": "1.0.0",
+              "metadata": {"require": {"php": ">=8.0"}, "require-dev": {}}
+            }
+          }
+        }
+        JSON
+        jq -e '.links == {} and .versions["example/platform-only"] == "1.0.0.0"' "$out"
+      '';
   composition-native-resolver =
     runCommand "composer-native-resolver-tests"
       {
