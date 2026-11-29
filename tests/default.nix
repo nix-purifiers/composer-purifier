@@ -187,16 +187,7 @@ let
 
   # The app fixture from a source that holds neither of its lockfiles.
   external = build {
-    src = builtins.path {
-      path = ./fixtures/app;
-      name = "fixture-app-without-lockfiles";
-      filter =
-        path: type:
-        !(builtins.elem (baseNameOf path) [
-          "composer-purifier.lock.json"
-          "composer.lock"
-        ]);
-    };
+    src = ./external/source-without-lockfiles;
     lockFile = ./external/app/composer-purifier.lock.json;
     composerLock = ./external/app/composer.lock;
   };
@@ -204,11 +195,7 @@ let
   # The app fixture from a source that holds its composer.lock and not the
   # purifier lockfile, which a flake keeps outside it.
   externalLockfile = build {
-    src = builtins.path {
-      path = ./fixtures/app;
-      name = "fixture-app-without-purifier-lockfile";
-      filter = path: type: baseNameOf path != "composer-purifier.lock.json";
-    };
+    src = ./external/source-with-composer-lock;
     lockFile = ./external/app/composer-purifier.lock.json;
   };
 
@@ -648,6 +635,11 @@ in
     assert !(acceptedWith { composerLock = ./fixtures/stale/composer.lock; });
     assert acceptedWith { composerLock = ./external/app/composer.lock; };
     runCommand "conformance-external-check" { } ''
+      diff -r --exclude=composer-purifier.lock.json --exclude=composer.lock ${./fixtures/app} ${./external/source-without-lockfiles}
+      diff -r --exclude=composer-purifier.lock.json ${./fixtures/app} ${./external/source-with-composer-lock}
+      test ! -e ${./external/source-without-lockfiles}/composer.lock
+      test ! -e ${./external/source-without-lockfiles}/composer-purifier.lock.json
+      test ! -e ${./external/source-with-composer-lock}/composer-purifier.lock.json
       test "$(${lib.getExe external.packages.composer-purifier-fixture-app})" = "hello from composer-purifier"
       test "$(${lib.getExe externalLockfile.packages.composer-purifier-fixture-app})" = "hello from composer-purifier"
       touch $out
